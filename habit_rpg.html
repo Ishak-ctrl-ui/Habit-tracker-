@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Habit RPG</title>
+<style>
+  :root {
+    --bg:#0d0d14;--surf:#15151e;--card:#1c1c28;--border:#2a2a3e;
+    --text:#eeeef5;--sec:#7878a0;--accent:#7c6fff;
+    --success:#4ade80;--danger:#f87171;--warn:#fbbf24;
+    --succ-soft:rgba(74,222,128,0.12);--dan-soft:rgba(248,113,113,0.12);
+  }
+  .light{
+    --bg:#f0f0f8;--surf:#ffffff;--card:#f5f5ff;--border:#ddddf0;
+    --text:#111128;--sec:#6666a0;--accent:#6c5ce7;
+    --success:#16a34a;--danger:#dc2626;--warn:#ca8a04;
+    --succ-soft:rgba(22,163,74,0.1);--dan-soft:rgba(220,38,38,0.1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;max-width:480px;margin:0 auto}
+  input,select,button{font-family:inherit;outline:none}
+  .header{background:var(--surf);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+  .header-right{display:flex;gap:8px;align-items:center}
+  .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:15px;line-height:1}
+  .sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+  .s-ok{background:var(--success)}.s-err{background:var(--danger)}.s-ing{background:var(--warn);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .content{padding:14px 14px 90px}
+  .tab-bar{position:fixed;bottom:0;left:0;right:0;background:var(--surf);border-top:1px solid var(--border);display:flex;max-width:480px;margin:0 auto;z-index:10}
+  .tab-btn{flex:1;padding:10px 4px 8px;border:none;background:transparent;color:var(--sec);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:color .15s}
+  .tab-btn.active{color:var(--accent);font-weight:700}
+  .tab-icon{font-size:20px}
+  .card{background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+  .inp{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;margin-bottom:10px}
+  .inp:focus{border-color:var(--accent)}
+  .btn{padding:9px 14px;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer}
+  .btn:active{opacity:.7}
+  .btn-p{background:var(--accent);color:#fff}
+  .btn-s{background:var(--success);color:#fff}
+  .btn-ds{background:var(--dan-soft);border:1px solid rgba(248,113,113,.3);color:var(--danger)}
+  .btn-o{background:transparent;border:1px solid var(--border);color:var(--sec)}
+  .btn-w{background:var(--warn);color:#000}
+  .btn-block{width:100%;padding:14px;font-size:15px;margin-bottom:8px;display:block;text-align:center;text-decoration:none}
+  .xbw{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-bottom:4px}
+  .xbf{height:100%;border-radius:4px;background:var(--accent);transition:width .5s}
+  .xbl{display:flex;justify-content:space-between;font-size:11px;color:var(--sec)}
+  .hcard{border-radius:16px;padding:14px 16px;margin-bottom:10px;border:1px solid var(--border);background:var(--surf)}
+  .hcard.done{background:var(--succ-soft);border-color:rgba(74,222,128,.3)}
+  .hcard.failed{background:var(--dan-soft);border-color:rgba(248,113,113,.3)}
+  .hname{font-weight:600;font-size:16px;margin-bottom:4px}
+  .hmeta{font-size:12px;color:var(--sec);display:flex;gap:8px;flex-wrap:wrap}
+  .hact{display:flex;gap:8px;margin-top:10px}
+  .hact .btn{flex:1}
+  .empty{text-align:center;padding:40px 20px;color:var(--sec)}
+  .mo{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:flex;align-items:flex-end}
+  .md{background:var(--surf);border-radius:20px 20px 0 0;padding:20px 16px 40px;width:100%;max-width:480px;margin:0 auto;max-height:92vh;overflow-y:auto}
+  .fl{font-size:12px;color:var(--sec);margin-bottom:4px}
+  .row{display:flex;gap:8px}
+  .fq{display:flex;gap:8px;margin-bottom:10px}
+  .fqb{flex:1;padding:9px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--sec)}
+  .fqb.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .pmd{background:var(--surf);border-radius:20px 20px 0 0;padding:28px 20px 44px;width:100%;max-width:480px;margin:0 auto;text-align:center}
+  .pbox{background:var(--dan-soft);border:1px solid rgba(248,113,113,.3);border-radius:12px;padding:14px;margin-bottom:16px;font-size:16px;font-weight:700;color:var(--danger)}
+  .toast{position:fixed;bottom:90px;left:14px;right:14px;z-index:100;border-radius:12px;padding:12px 16px;font-size:14px;font-weight:700;text-align:center;max-width:452px;margin:0 auto;pointer-events:none;animation:su .3s ease}
+  .toast.success{background:var(--success);color:#fff}
+  .toast.warn{background:var(--warn);color:#000}
+  .toast.danger{background:var(--danger);color:#fff}
+  @keyframes su{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .srow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .srow:last-child{border-bottom:none}
+  .stit{font-size:13px;font-weight:600;margin-bottom:10px}
+  .cbars{display:flex;align-items:flex-end;height:110px;gap:4px;margin-bottom:4px}
+  .cbc{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
+  .cb{width:100%;border-radius:3px 3px 0 0;background:var(--accent);min-height:3px}
+  .cl{font-size:10px;color:var(--sec)}
+  /* Setup */
+  .sw{padding:24px 20px}
+  .sbox{background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px}
+  .snum{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+  .stxt{font-size:13px;color:var(--sec);line-height:1.6;margin-bottom:10px}
+  .stxt a{color:var(--accent);text-decoration:none}
+  .stxt code{background:var(--card);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--text)}
+</style>
+</head>
+<body>
+
+<div id="setupScreen" style="display:none">
+  <div class="sw">
+    <div style="font-size:52px;text-align:center;margin-bottom:12px">⚔️</div>
+    <div style="font-size:24px;font-weight:800;text-align:center;margin-bottom:6px">Habit RPG</div>
+    <div style="font-size:14px;color:var(--sec);text-align:center;margin-bottom:28px;line-height:1.5">Connect GitHub to save your data across all devices for free.</div>
+
+    <div class="sbox">
+      <div class="snum">Step 1 — Create a free GitHub account</div>
+      <div class="stxt">Already have one? Skip to step 2.<br>→ <a href="https://github.com/signup" target="_blank">github.com/signup</a></div>
+    </div>
+    <div class="sbox">
+      <div class="snum">Step 2 — Get a Personal Access Token</div>
+      <div class="stxt">
+        1. Go to <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a><br>
+        2. Give it any name (e.g. <code>habit-rpg</code>)<br>
+        3. Expiration → <code>No expiration</code><br>
+        4. Check the <code>gist</code> scope ✅<br>
+        5. Click <strong>Generate token</strong> and copy it
+      </div>
+    </div>
+    <div class="sbox">
+      <div class="snum">Step 3 — Paste your token</div>
+      <div class="stxt">Stored only on this device. Never shared anywhere.</div>
+      <input class="inp" id="setup-token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+      <button class="btn btn-p btn-block" id="setup-btn" onclick="setupConnect()">🔗 Connect &amp; Start</button>
+      <div id="setup-err" style="color:var(--danger);font-size:13px;text-align:center;margin-top:4px;display:none"></div>
+    </div>
+  </div>
+</div>
+
+<div id="mainApp" style="display:none">
+  <div class="header">
+    <div>
+      <div style="font-size:17px;font-weight:700">⚔️ Habit RPG</div>
+      <div style="font-size:11px;color:var(--sec);margin-top:2px" id="header-sub">Loading...</div>
+    </div>
+    <div class="header-right">
+      <span id="sync-ind" style="font-size:11px;color:var(--sec);display:flex;align-items:center"></span>
+      <button class="icon-btn" onclick="manualSync()">🔄</button>
+      <button class="icon-btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="setTab('today')" id="tab-today"><span class="tab-icon">🎯</span><span>Today</span></button>
+    <button class="tab-btn" onclick="setTab('stats')" id="tab-stats"><span class="tab-icon">📊</span><span>Stats</span></button>
+    <button class="tab-btn" onclick="setTab('habits')" id="tab-habits"><span class="tab-icon">⚙️</span><span>Habits</span></button>
+    <button class="tab-btn" onclick="setTab('settings')" id="tab-settings"><span class="tab-icon">🔧</span><span>Settings</span></button>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="mo" id="editModal" style="display:none" onclick="closeEdit()">
+  <div class="md" onclick="event.stopPropagation()">
+    <div style="font-size:17px;font-weight:700;margin-bottom:16px" id="editTitle">New Habit</div>
+    <div class="row">
+      <div><div class="fl">Icon</div><input class="inp" id="e-emoji" maxlength="2" style="width:52px;text-align:center;font-size:22px;margin-bottom:10px"></div>
+      <div style="flex:1"><div class="fl">Habit Name</div><input class="inp" id="e-name" placeholder="e.g. Read 30 mins" style="margin-bottom:10px"></div>
+    </div>
+    <div class="fl">Frequency</div>
+    <div class="fq">
+      <button class="fqb active" id="freq-daily" onclick="setFreq('daily')">📆 Daily</button>
+      <button class="fqb" id="freq-weekly" onclick="setFreq('weekly')">📅 Weekly</button>
+    </div>
+    <div id="weekday-row" style="display:none">
+      <div class="fl">Which day?</div>
+      <select class="inp" id="e-weekday">
+        <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option>
+        <option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+      </select>
+    </div>
+    <div class="row">
+      <div style="flex:1"><div class="fl">XP Reward</div><input class="inp" type="number" id="e-xpR" min="1" max="500" value="20"></div>
+      <div style="flex:1"><div class="fl">XP Penalty</div><input class="inp" type="number" id="e-xpP" min="0" max="500" value="10"></div>
+    </div>
+    <div class="fl">Punishment when you fail</div>
+    <input class="inp" id="e-pen" placeholder="e.g. Do 20 pushups NOW!">
+    <div class="fl">Shame / Roast message</div>
+    <input class="inp" id="e-shame" placeholder="e.g. Really? AGAIN?! 😤">
+    <button class="btn btn-p btn-block" onclick="saveHabit()">Save Habit</button>
+    <button class="btn btn-ds btn-block" id="deleteBtn" onclick="deleteHabit()" style="display:none">🗑 Delete Habit</button>
+  </div>
+</div>
+
+<!-- Penalty Modal -->
+<div class="mo" id="penModal" style="display:none" onclick="closePen()">
+  <div class="pmd" onclick="event.stopPropagation()">
+    <div style="font-size:56px;margin-bottom:8px">💀</div>
+    <div style="font-size:22px;font-weight:800;color:var(--danger);margin-bottom:6px">FAILED!</div>
+    <div style="font-size:32px;font-weight:800;margin-bottom:12px" id="pen-xp">-10 XP</div>
+    <div style="font-size:16px;color:var(--sec);font-style:italic;margin-bottom:16px;line-height:1.4" id="pen-shame"></div>
+    <div class="pbox" id="pen-pun" style="display:none"></div>
+    <div style="font-size:13px;color:var(--sec);margin-bottom:20px">Streak reset. Do better tomorrow.</div>
+    <button class="btn btn-p btn-block" onclick="closePen()">I'll do better. 😤</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+const RANKS=[
+  {level:1,title:"Couch Potato",emoji:"🥔",min:0},
+  {level:2,title:"Apprentice",emoji:"📚",min:100},
+  {level:3,title:"Committed",emoji:"💪",min:300},
+  {level:4,title:"Warrior",emoji:"⚔️",min:700},
+  {level:5,title:"Champion",emoji:"🏆",min:1500},
+  {level:6,title:"Legend",emoji:"🌟",min:3000},
+  {level:7,title:"Mythic",emoji:"🔥",min:6000},
+];
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const GIST_FILE='habit-rpg-data.json';
+const GIST_DESC='Habit RPG Save Data';
+
+let token='', gistId='';
+let state={habits:[],player:{xp:0,history:[]},dark:true};
+let tab='today', editId=null, editFreq='daily';
+let toastT=null, syncT=null;
+
+// ── GitHub API ────────────────────────────────────────────────────────────────
+async function gh(method,path,body){
+  const r=await fetch('https://api.github.com'+path,{
+    method,
+    headers:{'Authorization':'token '+token,'Content-Type':'application/json','Accept':'application/vnd.github.v3+json'},
+    body:body?JSON.stringify(body):undefined
+  });
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function findOrCreateGist(){
+  const list=await gh('GET','/gists');
+  const found=list.find(g=>g.description===GIST_DESC&&g.files[GIST_FILE]);
+  if(found) return found.id;
+  const c=await gh('POST','/gists',{description:GIST_DESC,public:false,files:{[GIST_FILE]:{content:JSON.stringify(state)}}});
+  return c.id;
+}
+async function loadGist(){
+  const g=await gh('GET','/gists/'+gistId);
+  const raw=g.files[GIST_FILE]?.content;
+  if(raw){const p=JSON.parse(raw);const dk=state.dark;state=p;if(p.dark===undefined)state.dark=dk;}
+}
+async function saveGist(){ await gh('PATCH','/gists/'+gistId,{files:{[GIST_FILE]:{content:JSON.stringify(state)}}}); }
+
+// ── Sync ──────────────────────────────────────────────────────────────────────
+function setSS(s){
+  const el=document.getElementById('sync-ind');if(!el)return;
+  if(s==='ok')      el.innerHTML='<span class="sync-dot s-ok"></span>Saved';
+  if(s==='syncing') el.innerHTML='<span class="sync-dot s-ing"></span>Syncing...';
+  if(s==='error')   el.innerHTML='<span class="sync-dot s-err"></span>Offline';
+}
+async function syncSave(){
+  setSS('syncing');
+  try{await saveGist();localStorage.setItem('hrpg-cache',JSON.stringify(state));setSS('ok');}
+  catch(e){setSS('error');localStorage.setItem('hrpg-cache',JSON.stringify(state));}
+}
+function ds(){if(syncT)clearTimeout(syncT);syncT=setTimeout(syncSave,1200);}
+async function manualSync(){
+  setSS('syncing');
+  try{await loadGist();localStorage.setItem('hrpg-cache',JSON.stringify(state));setSS('ok');applyTheme();updateHeader();render();showToast('Synced! ✅');}
+  catch(e){setSS('error');showToast('Sync failed — check connection','danger');}
+}
+
+// ── Setup ─────────────────────────────────────────────────────────────────────
+async function setupConnect(){
+  const t=document.getElementById('setup-token').value.trim();
+  const err=document.getElementById('setup-err');
+  err.style.display='none';
+  if(!t){err.textContent='Paste your token first.';err.style.display='block';return;}
+  token=t;
+  const btn=document.getElementById('setup-btn');
+  btn.textContent='Connecting...';btn.disabled=true;
+  try{
+    gistId=await findOrCreateGist();
+    await loadGist();
+    localStorage.setItem('hrpg-token',token);
+    localStorage.setItem('hrpg-gist',gistId);
+    localStorage.setItem('hrpg-cache',JSON.stringify(state));
+    launch();
+  }catch(e){
+    err.textContent='Connection failed. Check your token and try again.';
+    err.style.display='block';
+    btn.textContent='🔗 Connect & Start';btn.disabled=false;token='';
+  }
+}
+function launch(){
+  document.getElementById('setupScreen').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  applyTheme();updateHeader();render();setSS('ok');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init(){
+  const st=localStorage.getItem('hrpg-token');
+  const sg=localStorage.getItem('hrpg-gist');
+  const sc=localStorage.getItem('hrpg-cache');
+  if(st&&sg){
+    token=st;gistId=sg;
+    if(sc){try{state=JSON.parse(sc);}catch(e){}}
+    launch();
+    setSS('syncing');
+    try{await loadGist();localStorage.setItem('hrpg-cache',JSON.stringify(state));setSS('ok');updateHeader();render();}
+    catch(e){setSS('error');}
+  }else{
+    document.getElementById('setupScreen').style.display='block';
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function today(){return new Date().toISOString().slice(0,10);}
+function getRank(xp){
+  let r=RANKS[0];for(const x of RANKS){if(xp>=x.min)r=x;else break;}
+  const n=RANKS.find(x=>x.level===r.level+1);
+  const p=n?Math.min(100,Math.round(((xp-r.min)/(n.min-r.min))*100)):100;
+  return{rank:r,next:n,pct:p,needed:n?n.min-xp:0};
+}
+function toggleTheme(){state.dark=!state.dark;applyTheme();ds();}
+function applyTheme(){
+  document.body.classList.toggle('light',!state.dark);
+  const b=document.getElementById('theme-btn');if(b)b.textContent=state.dark?'☀️':'🌙';
+}
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+type;t.style.display='block';
+  if(toastT)clearTimeout(toastT);
+  toastT=setTimeout(()=>t.style.display='none',2800);
+}
+function setTab(t){
+  tab=t;
+  ['today','stats','habits','settings'].forEach(x=>document.getElementById('tab-'+x)?.classList.toggle('active',x===t));
+  render();
+}
+function updateHeader(){
+  const{rank}=getRank(state.player.xp);
+  const el=document.getElementById('header-sub');
+  if(el)el.textContent=`${rank.emoji} ${rank.title} · ${state.player.xp} XP`;
+}
+function todayHabits(){
+  const wd=new Date().getDay();
+  return state.habits.filter(h=>h.frequency==='daily'||(h.frequency==='weekly'&&(h.weekday??1)===wd));
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+function completeHabit(id){
+  const h=state.habits.find(x=>x.id===id);
+  if(!h||h.lastAction===today())return;
+  const yd=new Date();yd.setDate(yd.getDate()-1);const ys=yd.toISOString().slice(0,10);
+  const lw=new Date();lw.setDate(lw.getDate()-7);
+  const streak=(h.frequency==='daily'?h.lastCompleted===ys:h.lastCompleted>=lw.toISOString().slice(0,10))?(h.streak||0)+1:1;
+  h.lastAction=today();h.lastCompleted=today();h.streak=streak;h.todayStatus='done';
+  state.player.xp+=h.xpReward;
+  state.player.history.push({date:today(),delta:h.xpReward,name:h.name});
+  ds();updateHeader();render();
+  showToast(`+${h.xpReward} XP! ${streak>1?`🔥 ${streak} streak!`:'✅ Done!'}`, 'success');
+}
+function failHabit(id){
+  const h=state.habits.find(x=>x.id===id);
+  if(!h||h.lastAction===today())return;
+  h.lastAction=today();h.streak=0;h.todayStatus='failed';
+  state.player.xp=Math.max(0,state.player.xp-h.xpPenalty);
+  state.player.history.push({date:today(),delta:-h.xpPenalty,name:h.name});
+  ds();updateHeader();render();
+  document.getElementById('pen-xp').textContent=`-${h.xpPenalty} XP`;
+  const sh=document.getElementById('pen-shame');
+  sh.textContent=h.shameMessage?'"'+h.shameMessage+'"':'';sh.style.display=h.shameMessage?'block':'none';
+  const pb=document.getElementById('pen-pun');
+  if(h.penaltyText){pb.textContent='🏋️  '+h.penaltyText;pb.style.display='block';}else pb.style.display='none';
+  document.getElementById('penModal').style.display='flex';
+}
+function closePen(){document.getElementById('penModal').style.display='none';}
+function openAdd(){
+  editId=null;editFreq='daily';
+  document.getElementById('editTitle').textContent='New Habit';
+  document.getElementById('e-emoji').value='⭐';
+  document.getElementById('e-name').value='';
+  document.getElementById('e-xpR').value=20;
+  document.getElementById('e-xpP').value=10;
+  document.getElementById('e-pen').value='';
+  document.getElementById('e-shame').value='';
+  document.getElementById('e-weekday').value=1;
+  document.getElementById('deleteBtn').style.display='none';
+  setFreq('daily');
+  document.getElementById('editModal').style.display='flex';
+}
+function openEdit(id){
+  const h=state.habits.find(x=>x.id===id);if(!h)return;
+  editId=id;editFreq=h.frequency||'daily';
+  document.getElementById('editTitle').textContent='Edit Habit';
+  document.getElementById('e-emoji').value=h.emoji||'⭐';
+  document.getElementById('e-name').value=h.name;
+  document.getElementById('e-xpR').value=h.xpReward;
+  document.getElementById('e-xpP').value=h.xpPenalty;
+  document.getElementById('e-pen').value=h.penaltyText||'';
+  document.getElementById('e-shame').value=h.shameMessage||'';
+  document.getElementById('e-weekday').value=h.weekday??1;
+  document.getElementById('deleteBtn').style.display='block';
+  setFreq(h.frequency||'daily');
+  document.getElementById('editModal').style.display='flex';
+}
+function setFreq(f){
+  editFreq=f;
+  document.getElementById('freq-daily').classList.toggle('active',f==='daily');
+  document.getElementById('freq-weekly').classList.toggle('active',f==='weekly');
+  document.getElementById('weekday-row').style.display=f==='weekly'?'block':'none';
+}
+function saveHabit(){
+  const name=document.getElementById('e-name').value.trim();
+  if(!name){showToast('Enter a habit name!','warn');return;}
+  const h={
+    id:editId||Date.now().toString(),name,
+    emoji:document.getElementById('e-emoji').value||'⭐',
+    frequency:editFreq,
+    weekday:parseInt(document.getElementById('e-weekday').value),
+    xpReward:parseInt(document.getElementById('e-xpR').value)||20,
+    xpPenalty:parseInt(document.getElementById('e-xpP').value)||10,
+    penaltyText:document.getElementById('e-pen').value.trim(),
+    shameMessage:document.getElementById('e-shame').value.trim(),
+    streak:0,lastAction:'',lastCompleted:'',todayStatus:''
+  };
+  if(editId){
+    const old=state.habits.find(x=>x.id===editId);
+    if(old){h.streak=old.streak;h.lastAction=old.lastAction;h.lastCompleted=old.lastCompleted;h.todayStatus=old.todayStatus;}
+    state.habits=state.habits.map(x=>x.id===editId?h:x);
+    showToast('Habit updated! ✅');
+  }else{
+    state.habits.push(h);showToast('Habit created! 🎯');
+  }
+  ds();closeEdit();render();
+}
+function deleteHabit(){
+  if(!editId)return;
+  state.habits=state.habits.filter(x=>x.id!==editId);
+  ds();closeEdit();render();showToast('Habit deleted','warn');
+}
+function closeEdit(){document.getElementById('editModal').style.display='none';}
+function disconnect(){
+  if(!confirm('Disconnect this device? Your data stays safe on GitHub.'))return;
+  localStorage.removeItem('hrpg-token');localStorage.removeItem('hrpg-gist');
+  location.reload();
+}
+function resetAll(){
+  if(!confirm('Reset ALL data? Cannot be undone.'))return;
+  state={habits:[],player:{xp:0,history:[]},dark:state.dark};
+  ds();updateHeader();render();showToast('Data reset.','warn');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function last7(){
+  return Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d.toISOString().slice(0,10);});
+}
+function sday(s){return['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(s+'T12:00:00').getDay()];}
+
+function render(){
+  const c=document.getElementById('content');if(!c)return;
+  if(tab==='today')     renderToday(c);
+  else if(tab==='stats')    renderStats(c);
+  else if(tab==='habits')   renderHabits(c);
+  else renderSettings(c);
+}
+
+function renderToday(c){
+  const t=today(),th=todayHabits();
+  const done=th.filter(h=>h.lastAction===t&&h.todayStatus==='done').length;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-size:13px;color:var(--sec)">${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</div>
+    ${th.length>0?`<div style="font-size:12px;font-weight:600;color:${done===th.length?'var(--success)':'var(--sec)'}">${done}/${th.length} done</div>`:''}
+  </div>`;
+  if(!th.length) h+=`<div class="card"><div class="empty"><div style="font-size:36px;margin-bottom:8px">🎯</div><div style="font-weight:600;margin-bottom:4px">No habits today</div><div style="font-size:13px">Go to Habits tab to add some!</div></div></div>`;
+  th.forEach(x=>{
+    const a=x.lastAction===t;
+    const cl=a?(x.todayStatus==='done'?'done':'failed'):'';
+    h+=`<div class="hcard ${cl}">
+      <div class="hname">${x.emoji||'⭐'} ${x.name}</div>
+      <div class="hmeta">
+        <span style="color:var(--success)">+${x.xpReward} XP</span>
+        <span style="color:var(--danger)">-${x.xpPenalty} fail</span>
+        <span>${x.frequency==='weekly'?'📅 Weekly':'📆 Daily'}</span>
+        ${x.streak>0?`<span style="color:var(--warn)">🔥 ${x.streak}</span>`:''}
+      </div>
+      ${a
+        ?`<div style="font-size:13px;font-weight:700;margin-top:8px;color:${x.todayStatus==='done'?'var(--success)':'var(--danger)'}">${x.todayStatus==='done'?'✅ Completed!':'❌ Failed today'}</div>`
+        :`<div class="hact"><button class="btn btn-s" onclick="completeHabit('${x.id}')">✓ Done</button><button class="btn btn-ds" onclick="failHabit('${x.id}')">✗ Failed</button></div>`
+      }
+    </div>`;
+  });
+  c.innerHTML=h;
+}
+
+function renderStats(c){
+  const{rank,next,pct,needed}=getRank(state.player.xp);
+  const l7=last7();
+  const xpd=l7.map(d=>(state.player.history||[]).filter(e=>e.date===d&&e.delta>0).reduce((s,e)=>s+e.delta,0));
+  const mx=Math.max(1,...xpd);
+  let h=`<div class="card">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+      <div style="font-size:48px;line-height:1">${rank.emoji}</div>
+      <div><div style="font-size:20px;font-weight:700">${rank.title}</div><div style="font-size:12px;color:var(--sec)">Level ${rank.level} · ${state.player.xp} XP</div></div>
+    </div>
+    <div class="xbw"><div class="xbf" style="width:${pct}%"></div></div>
+    <div class="xbl"><span>${pct}% to Level ${rank.level+1}</span>${next?`<span>${needed} XP → ${next.emoji} ${next.title}</span>`:'<span>Max rank! 🏆</span>'}</div>
+  </div>`;
+  h+=`<div class="card"><div class="stit">XP Earned — Last 7 Days</div><div class="cbars">`;
+  xpd.forEach((v,i)=>{const bh=Math.max(4,Math.round((v/mx)*100));h+=`<div class="cbc"><div class="cb" style="height:${bh}px"></div><div class="cl">${sday(l7[i])}</div></div>`;});
+  h+=`</div></div>`;
+  h+=`<div class="card"><div class="stit">Streaks</div>`;
+  if(!state.habits.length)h+=`<div style="color:var(--sec);font-size:13px">No habits yet.</div>`;
+  state.habits.forEach(x=>{h+=`<div class="srow"><span style="font-size:14px">${x.emoji||'⭐'} ${x.name}</span><span style="font-weight:700;color:${x.streak>0?'var(--warn)':'var(--sec)'}">${x.streak>0?`🔥 ${x.streak}`:'—'}</span></div>`;});
+  h+=`</div><div class="card"><div class="stit">Rank Ladder</div>`;
+  RANKS.forEach(r=>{const cur=r.level===rank.level;h+=`<div style="display:flex;justify-content:space-between;padding:6px 0;opacity:${r.level>rank.level?0.35:1}"><span style="font-size:14px;font-weight:${cur?700:400}">${r.emoji} ${r.title}${cur?' ←':''}</span><span style="font-size:12px;color:var(--sec)">${r.min} XP</span></div>`;});
+  h+=`</div>`;
+  c.innerHTML=h;
+}
+
+function renderHabits(c){
+  let h=`<button class="btn btn-p btn-block" onclick="openAdd()">+ Add New Habit</button>`;
+  if(!state.habits.length)h+=`<div class="card"><div class="empty"><div style="font-size:36px;margin-bottom:8px">📋</div><div style="font-weight:600;margin-bottom:4px">No habits yet</div><div style="font-size:13px">Hit the button above!</div></div></div>`;
+  state.habits.forEach(x=>{
+    h+=`<div class="hcard"><div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div class="hname">${x.emoji||'⭐'} ${x.name}</div>
+      <div class="hmeta"><span style="color:var(--success)">+${x.xpReward}</span> / <span style="color:var(--danger)">-${x.xpPenalty}</span> XP · <span>${x.frequency==='weekly'?`Weekly (${DAYS[x.weekday??1]})`:'Daily'}</span>${x.streak>0?`<span style="color:var(--warn)">🔥 ${x.streak}</span>`:''}</div></div>
+      <button class="btn btn-o" onclick="openEdit('${x.id}')">Edit</button>
+    </div></div>`;
+  });
+  c.innerHTML=h;
+}
+
+function renderSettings(c){
+  c.innerHTML=`
+    <div class="card">
+      <div class="stit">☁️ GitHub Sync</div>
+      <div style="font-size:13px;color:var(--sec);margin-bottom:12px;line-height:1.6">Data saved to a private GitHub Gist. Use the same token on any device to sync.</div>
+      <div style="font-size:12px;color:var(--sec);margin-bottom:4px">Gist ID</div>
+      <div style="font-size:12px;background:var(--card);border-radius:8px;padding:8px 10px;margin-bottom:12px;word-break:break-all">${gistId}</div>
+      <a href="https://gist.github.com/${gistId}" target="_blank" class="btn btn-o btn-block" style="margin-bottom:8px">🔗 View Gist on GitHub</a>
+      <button class="btn btn-ds btn-block" onclick="disconnect()">Disconnect this device</button>
+    </div>
+    <div class="card">
+      <div class="stit">⚠️ Danger Zone</div>
+      <div style="font-size:13px;color:var(--sec);margin-bottom:12px">Resets all habits, XP, and history. Cannot be undone.</div>
+      <button class="btn btn-ds btn-block" onclick="resetAll()">🗑 Reset Everything</button>
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
